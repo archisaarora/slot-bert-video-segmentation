@@ -1,15 +1,74 @@
-# Course-built Slot-BERT on MOVi-A
+# When Does Learning Beat K-means? Testing Slot-BERT's Ideas for Unsupervised Video Object Segmentation
 
-**ESE 4020 final project** — Archisa Arora, Rishabh Tole, Rayna Budigelli
+**[Read the paper (PDF)](paper/slot-bert-vs-kmeans-video-object-segmentation.pdf)** · [5-minute video](https://youtu.be/MqnseM76ZJ8) · Archisa Arora, Rishabh Tole, Rayna Budigelli
 
-**Paper:** [paper/paper.pdf](paper/paper.pdf) · **Original team repository:** [rishabh-tole/ese4020-final](https://github.com/rishabh-tole/ese4020-final)
+*Final project for ESE 4020 (Statistics for Data Science) at the University of Pennsylvania, Fall 2026. Written in NeurIPS format; a course paper, not peer reviewed. Original team repository: [rishabh-tole/ese4020-final](https://github.com/rishabh-tole/ese4020-final).*
 
-> **Question.** Do Slot-BERT's ideas — a learned clustering bottleneck, recurrence across frames, and masked
-> bidirectional reasoning over time — improve unsupervised object segmentation of MOVi-A videos over plain K-means?
+---
 
-We rebuild [Slot-BERT](https://arxiv.org/abs/2501.12477) (Liao et al., *Medical Image Analysis* 2026) from course
-methods only, then climb a seven-rung ablation ladder from plain K-means to our course-built Slot-BERT, adding one idea
-per rung. Everything runs on a MacBook (Apple silicon, PyTorch MPS).
+## The question
+
+Modern object-centric video models stack several ideas on top of each other: a learned clustering bottleneck (slots),
+slots carried from frame to frame, masked bidirectional reasoning over time, and a contrastive penalty that keeps slots
+apart. [Slot-BERT](https://arxiv.org/abs/2501.12477) (Liao et al., *Medical Image Analysis* 2026) combines all four.
+When a model like that works, which of those ideas is actually doing the work?
+
+We took the model apart. We rebuilt every component from first principles in PyTorch (soft K-means in place of slot
+attention, a masked bidirectional GRU in place of the temporal transformer, a ridge-style penalty in place of the
+contrastive loss), then climbed an **ablation ladder** that adds exactly one idea per rung, starting from plain K-means.
+Every rung was trained with 3 seeds and scored **once** on 606 fresh held-out videos under a protocol we froze and
+committed before the test set was ever downloaded.
+
+## What we found
+
+| | mBO-V on 606 held-out videos (higher is better) |
+|---|---|
+| K-means on each frame (baseline) | 3.0 |
+| + learned slot autoencoder | 2.6 |
+| + slots carried across frames | **26.4** (+23.8) |
+| + masked bidirectional GRU | 25.1 |
+| + slot-contrastive penalty (full course-built Slot-BERT) | 14.2 |
+| **K-means warm-started from the previous frame (0 parameters)** | **34.2** |
+
+- **Only one idea earns its keep: memory across frames.** Carrying slots from one frame to the next adds 23.8 points
+  [95% CI 23.1, 24.5]. The learned bottleneck, masked reasoning and contrastive penalty each leave the score flat or
+  lower it.
+- **A zero-parameter baseline beats every learned model.** Starting each frame's K-means from the previous frame's
+  centroids scores 34.2, 7.8 points above the best learned model, and runs in under two minutes on a CPU.
+- **It even beats an oracle.** Relinking per-frame K-means with the *true* object masks scores only 29.9. Warm starts do
+  more than link frames: they also make each frame's segments better.
+- **The contrastive penalty backfires.** Pushing slots apart spreads them across the background, so segments tile the
+  floor and cut through objects (bottom row below).
+
+<p align="center"><img src="paper/overlays.png" width="560" alt="Each rung's segments on one held-out video"></p>
+
+*One held-out video at frames 0, 8, 16 and 23. Colour is segment ID, so an object that changes colour has been lost
+between frames. Per-frame methods (C1, C2, L1) recolour objects every frame; C3 and L2 keep them; L4's segments ignore
+object boundaries.*
+
+## Why we trust the numbers
+
+- **One look at the test set.** All settings were frozen in [`PROTOCOL.md`](PROTOCOL.md) and committed before the
+  606 test videos were downloaded. The evaluator refuses to score the held-out set without a `--final` flag, refuses to
+  score any (rung, seed) twice, and logs every access with the commit hash.
+- **Uncertainty on every claim.** Per-video scores are averaged over 3 seeds and bootstrapped (1,000 resamples); every
+  comparison is a *paired* bootstrap on the same videos, and an idea only "helps" if its interval excludes zero.
+- **Tuning stays inside the training data.** Clustering features were chosen by 5-fold cross-validation on the training
+  videos; training length came from a separate validation split.
+- **Confounds checked.** A device check rules out CPU vs GPU training as the cause of the penalty's drop, and the dev
+  set reproduces the sign and significance of every comparison.
+- **Limits stated.** MOVi-A is synthetic, our models are small (88k to 103k parameters) and train for 2,000 steps, so the
+  conclusions are about this scale; whether they hold on real video is the obvious next question.
+
+## Who did what
+
+| | |
+|---|---|
+| **Archisa Arora** | Slot autoencoder and recurrent model (L1, L2), training loop, oracle reference (C1R), cross-validation code, logging and cost benchmarks |
+| **Rishabh Tole** | Temporal model (masked BiGRU, slot penalty: L3, L4), held-out protocol and final runs |
+| **Rayna Budigelli** | Data pipeline, patch features, PCA, clustering rungs (C1 to C3), metrics and bootstrap |
+
+All three wrote the paper. The full technical README follows.
 
 ---
 
@@ -35,7 +94,7 @@ per rung. Everything runs on a MacBook (Apple silicon, PyTorch MPS).
 
 **Final.** All eight rungs (C1, C1R, C2, C3, L1–L4), 3 seeds each, scored once on a fresh held-out
 test set of 606 videos (official train shards 480–511) under the frozen protocol in
-[`PROTOCOL.md`](PROTOCOL.md). Paper: [`paper/paper.pdf`](paper/paper.pdf).
+[`PROTOCOL.md`](PROTOCOL.md). Paper: [`paper/slot-bert-vs-kmeans-video-object-segmentation.pdf`](paper/slot-bert-vs-kmeans-video-object-segmentation.pdf).
 
 ---
 
