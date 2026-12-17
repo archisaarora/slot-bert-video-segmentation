@@ -2,7 +2,7 @@
 
 **[Read the paper (PDF)](paper/slot-bert-vs-kmeans-video-object-segmentation.pdf)** · [5-minute video](https://youtu.be/MqnseM76ZJ8) · Archisa Arora, Rishabh Tole, Rayna Budigelli
 
-*Final project for ESE 4020 (Statistics for Data Science) at the University of Pennsylvania, Fall 2026. Written in NeurIPS format; a course paper, not peer reviewed. Original team repository: [rishabh-tole/ese4020-final](https://github.com/rishabh-tole/ese4020-final).*
+*Final project for ESE 4020 (Statistics for Data Science) at the University of Pennsylvania, Fall 2026. Written in NeurIPS format; a course paper, not peer reviewed.*
 
 ---
 
@@ -142,8 +142,8 @@ Requirements: macOS on Apple silicon (or any machine with Python 3.12; CUDA/CPU 
 ~10 GB free disk for the default data subset.
 
 ```bash
-git clone https://github.com/rishabh-tole/ese4020-final.git
-cd ese4020-final
+git clone https://github.com/archisaarora/slot-bert-video-segmentation.git
+cd slot-bert-video-segmentation
 uv sync                                   # creates .venv with torch, sklearn, ...
 uv run pytest                             # 28 unit tests, ~10 s
 ```
