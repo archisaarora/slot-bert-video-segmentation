@@ -2,6 +2,8 @@
 
 **ESE 4020 final project** — Archisa Arora, Rishabh Tole, Rayna Budigelli
 
+**Paper:** [paper/paper.pdf](paper/paper.pdf) · **Original team repository:** [rishabh-tole/ese4020-final](https://github.com/rishabh-tole/ese4020-final)
+
 > **Question.** Do Slot-BERT's ideas — a learned clustering bottleneck, recurrence across frames, and masked
 > bidirectional reasoning over time — improve unsupervised object segmentation of MOVi-A videos over plain K-means?
 
