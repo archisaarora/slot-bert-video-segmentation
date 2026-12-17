@@ -40,7 +40,7 @@ committed before the test set was ever downloaded.
 - **The contrastive penalty backfires.** Pushing slots apart spreads them across the background, so segments tile the
   floor and cut through objects (bottom row below).
 
-<p align="center"><img src="paper/overlays.png" width="560" alt="Each rung's segments on one held-out video"></p>
+<p align="center"><img src="results/report/heldout/overlays.png" width="560" alt="Each rung's segments on one held-out video"></p>
 
 *One held-out video at frames 0, 8, 16 and 23. Colour is segment ID, so an object that changes colour has been lost
 between frames. Per-frame methods (C1, C2, L1) recolour objects every frame; C3 and L2 keep them; L4's segments ignore
@@ -128,7 +128,6 @@ uv run python -m slotcourse.data.prepare heldout                      # fresh te
 uv run python -m slotcourse.tune clustering-cv --k 11 --folds 5 --videos 1000
 scripts/train_learned.sh                                              # L1-L4 x 3 seeds
 scripts/final.sh clustering && scripts/final.sh learned && scripts/final.sh report
-cd paper && tectonic paper.tex
 ```
 
 `evaluate --split heldout` requires `--final`, refuses to score any (rung, seed) twice and logs every
