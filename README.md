@@ -8,16 +8,23 @@
 
 ## The question
 
-Modern object-centric video models stack several ideas on top of each other: a learned clustering bottleneck (slots),
-slots carried from frame to frame, masked bidirectional reasoning over time, and a contrastive penalty that keeps slots
-apart. [Slot-BERT](https://arxiv.org/abs/2501.12477) (Liao et al., *Medical Image Analysis* 2026) combines all four.
-When a model like that works, which of those ideas is actually doing the work?
+Object-centric video models learn to segment and track objects without labels, and recent ones get there by stacking
+several mechanisms at once. [Slot-BERT](https://arxiv.org/abs/2501.12477) (Liao et al., *Medical Image Analysis* 2026)
+combines four: (i) a learned clustering bottleneck in which a small set of slots compete for image patches, (ii)
+recurrence, where each frame's slots are initialized from the previous frame's, (iii) a bidirectional temporal model
+over each slot's track, trained by masking random frames, and (iv) a contrastive loss that pushes slots apart. Papers
+like this usually report the full model against other full models, which leaves open how much each mechanism
+contributes, and whether a well-tuned classical method would have done as well.
 
-We took the model apart. We rebuilt every component from first principles in PyTorch (soft K-means in place of slot
-attention, a masked bidirectional GRU in place of the temporal transformer, a ridge-style penalty in place of the
-contrastive loss), then climbed an **ablation ladder** that adds exactly one idea per rung, starting from plain K-means.
-Every rung was trained with 3 seeds and scored **once** on 606 fresh held-out videos under a protocol we froze and
-committed before the test set was ever downloaded.
+Simply put, we investigated which of Slot-BERT's ideas actually improve unsupervised video object segmentation, and by
+how much, compared with plain K-means. To isolate each idea, we rebuilt the model from first principles in PyTorch,
+substituting the nearest method from our course for each component it relies on (soft K-means for slot attention, a
+masked bidirectional GRU for the temporal transformer, a ridge-style cosine-similarity penalty for the contrastive
+loss), and arranged the variants as an ablation ladder: starting from per-frame K-means, each rung adds exactly one
+idea. Every rung uses the same input (1,024 patches per 64x64 frame of MOVi-A) and the same number of segments, is
+trained with 3 seeds, and is scored once on 606 held-out videos under a protocol frozen and committed before the test
+set was downloaded. The primary metric is video-level mean best overlap (mBO-V), which penalizes a segment that
+switches objects partway through a video, so it measures tracking as well as segmentation.
 
 ## What we found
 
