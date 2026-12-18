@@ -53,6 +53,26 @@ switches objects partway through a video, so it measures tracking as well as seg
 between frames. Per-frame methods (C1, C2, L1) recolour objects every frame; C3 and L2 keep them; L4's segments ignore
 object boundaries.*
 
+## What's new in this work
+
+- **We rebuilt the dataset ourselves, from the raw files.** Instead of a ready-made loader, we wrote our own reader
+  for MOVi-A's public TFRecord shards (no TensorFlow), streamed the 62 GB training split shard by shard
+  (download, convert, delete) so it fits in about 4 GB of disk, and converted every video to 64x64 frames and
+  instance masks. When our first draft had already looked at the official validation set, we built a **new test
+  set** of 606 videos from training shards 480 to 511, which no model, setting or person had seen.
+- **A course-built Slot-BERT.** Each component Slot-BERT borrows from outside our course has a classical stand-in
+  with the same job: soft K-means for slot attention (whose update is the two K-means steps with learned
+  projections), a masked bidirectional GRU for the temporal transformer, and a ridge-style penalty for the
+  contrastive loss. That turns "does Slot-BERT work?" into four separate, testable questions.
+- **An ablation ladder with classical controls.** Object-centric papers usually compare learned models with each
+  other. Our ladder adds one idea per rung and includes **temporal K-means**, which isolates linking frames
+  without any learning, so every learned rung is measured against the simplest method that could explain it.
+- **An oracle for linking.** To put the baseline's video score on a scale, we relink per-frame K-means to the true
+  objects in every frame (Hungarian matching on IoU). Warm-started K-means beats even this oracle, which shows
+  warm starts improve the segments themselves, not just their IDs.
+- **A protocol the code enforces.** The evaluator will not score the held-out set without a `--final` flag, will
+  not score any (rung, seed) twice, and logs every access with the commit hash.
+
 ## Why we trust the numbers
 
 - **One look at the test set.** All settings were frozen in [`PROTOCOL.md`](PROTOCOL.md) and committed before the
@@ -255,11 +275,12 @@ each window are replaced by a learned mask token before the BiGRU.
 **MOVi-A** from Google's [Kubric](https://github.com/google-research/kubric/tree/main/challenges/movi): synthetic
 24-frame videos of 3–10 procedurally generated shapes on a gray floor, with ground-truth instance masks.
 
-| Split | Source | Videos (default subset) | Videos (full) | Use |
-|---|---|---|---|---|
-| train | official train minus held-out | 971 | ~9,250 | fitting PCA / training |
-| val | held out from official train (seeded) | 242 | 500 | choosing K, PCA size, mask ratio, λ |
-| test | official validation | 250 | 250 | scored once, at the end |
+| Split | Source | Videos | Use |
+|---|---|---|---|
+| train | official train shards 0 to 63 (seeded split) | 971 | fitting PCA, training, 5-fold cross-validation |
+| val | official train shards 0 to 63 (seeded split) | 242 | training length, device check |
+| **held-out test** | official train shards 480 to 511, downloaded only after the protocol was frozen | **606** | scored once, at the end |
+| dev | official validation (seen in our first draft) | 250 | secondary check only |
 
 `slotcourse.data.prepare` reads the public TFDS shards straight from
 `gs://kubric-public/tfds/movi_a/128x128/1.0.0` over HTTPS with a small TF-free TFRecord parser — **no TensorFlow
